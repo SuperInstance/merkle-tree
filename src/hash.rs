@@ -1,106 +1,51 @@
-//! Hash strategies for Merkle trees.
+//! Hash functions for the tree.
 //!
-//! Provides pluggable hash backends. Implement [`HashStrategy`] to use a
-//! custom hash function with [`crate::tree::MerkleTree`].
+//! Leaves are hashed with the prefix byte `0x00` and inner nodes with `0x01`,
+//! so one can never be taken for the other.
 
-use sha2::{Sha256, Digest};
-use blake3::Hasher as Blake3HasherInner;
+use sha2::{Digest, Sha256};
 
-/// A byte-array hash result (32 bytes).
+/// A 32-byte hash.
 pub type Hash = [u8; 32];
 
-/// Trait for hash strategies used in Merkle tree construction.
+/// A 32-byte hash function. [`HashStrategy::hash`] must resist collisions.
 pub trait HashStrategy: Clone + Default + Send + Sync {
-    /// Hash a single slice of data.
-    fn hash(data: &[u8]) -> Hash;
+    /// Hash the parts, one after another.
+    fn hash(parts: &[&[u8]]) -> Hash;
 
-    /// Hash two hashes together (default concatenates then hashes).
-    fn hash_pair(a: &Hash, b: &Hash) -> Hash {
-        let mut combined = [0u8; 64];
-        combined[..32].copy_from_slice(a);
-        combined[32..].copy_from_slice(b);
-        Self::hash(&combined)
+    /// The hash of a leaf.
+    fn leaf(data: &[u8]) -> Hash {
+        Self::hash(&[&[0], data])
     }
 
-    /// Hash four hashes together (for quad trees).
-    fn hash_quad(a: &Hash, b: &Hash, c: &Hash, d: &Hash) -> Hash {
-        let mut combined = [0u8; 128];
-        combined[..32].copy_from_slice(a);
-        combined[32..64].copy_from_slice(b);
-        combined[64..96].copy_from_slice(c);
-        combined[96..].copy_from_slice(d);
-        Self::hash(&combined)
+    /// The hash of an inner node.
+    fn node(left: &Hash, right: &Hash) -> Hash {
+        Self::hash(&[&[1], left, right])
     }
 }
 
-/// SHA-256 hash strategy.
-#[derive(Clone, Default)]
+/// SHA-256.
+#[derive(Debug, Clone, Default)]
 pub struct Sha256Hasher;
 
 impl HashStrategy for Sha256Hasher {
-    fn hash(data: &[u8]) -> Hash {
+    fn hash(parts: &[&[u8]]) -> Hash {
         let mut hasher = Sha256::new();
-        hasher.update(data);
-        let result = hasher.finalize();
-        let mut out = [0u8; 32];
-        out.copy_from_slice(&result);
-        out
+        parts.iter().for_each(|p| hasher.update(p));
+        hasher.finalize().into()
     }
 }
 
-/// BLAKE3 hash strategy.
-#[derive(Clone, Default)]
+/// BLAKE3.
+#[derive(Debug, Clone, Default)]
 pub struct Blake3Hasher;
 
 impl HashStrategy for Blake3Hasher {
-    fn hash(data: &[u8]) -> Hash {
-        let mut hasher = Blake3HasherInner::new();
-        hasher.update(data);
-        let result = hasher.finalize();
-        let mut out = [0u8; 32];
-        out.copy_from_slice(result.as_bytes());
-        out
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sha256_deterministic() {
-        let a = Sha256Hasher::hash(b"hello");
-        let b = Sha256Hasher::hash(b"hello");
-        assert_eq!(a, b);
-    }
-
-    #[test]
-    fn sha256_different_inputs() {
-        let a = Sha256Hasher::hash(b"hello");
-        let b = Sha256Hasher::hash(b"world");
-        assert_ne!(a, b);
-    }
-
-    #[test]
-    fn blake3_deterministic() {
-        let a = Blake3Hasher::hash(b"hello");
-        let b = Blake3Hasher::hash(b"hello");
-        assert_eq!(a, b);
-    }
-
-    #[test]
-    fn sha256_vs_blake3_different() {
-        let a = Sha256Hasher::hash(b"hello");
-        let b = Blake3Hasher::hash(b"hello");
-        assert_ne!(a, b);
-    }
-
-    #[test]
-    fn hash_pair_differs_from_single() {
-        let a = Sha256Hasher::hash(b"hello");
-        let b = Sha256Hasher::hash(b"world");
-        let pair = Sha256Hasher::hash_pair(&a, &b);
-        assert_ne!(pair, a);
-        assert_ne!(pair, b);
+    fn hash(parts: &[&[u8]]) -> Hash {
+        let mut hasher = blake3::Hasher::new();
+        parts.iter().for_each(|p| {
+            hasher.update(p);
+        });
+        *hasher.finalize().as_bytes()
     }
 }

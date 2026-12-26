@@ -1,18 +1,21 @@
 [package]
-name = "merkle-tree"
-version = "0.1.0"
+name = "si-merkle-tree"
+version = "0.2.0"
 edition = "2021"
-description = "Merkle tree construction, proof generation/verification, batch proofs, and consistency proofs with multiple hash strategies"
-license = "MIT OR Apache-2.0"
+description = "RFC 6962 Merkle tree with inclusion and consistency proofs, for learning (not audited)"
+license = "MIT"
 authors = ["SuperInstance"]
 repository = "https://github.com/SuperInstance/merkle-tree"
 keywords = ["merkle", "tree", "hash", "proof", "cryptocurrency"]
 categories = ["cryptography", "data-structures"]
 readme = "README.md"
+exclude = ["AGENT.md", "CLAUDE.md", "memory/", ".github/"]
+
+[lib]
+name = "si_merkle_tree"
 
 [dependencies]
 sha2 = "0.10"
 blake3 = "1.5"
-hex = "0.4"
 
 [dev-dependencies]
