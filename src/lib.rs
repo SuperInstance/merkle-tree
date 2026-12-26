@@ -1,24 +1,25 @@
-//! # merkle-tree
+//! # si-merkle-tree
 //!
-//! A comprehensive Merkle tree library supporting binary and quad tree variants,
-//! proof generation and verification, batch proofs, and consistency proofs.
+//! The Merkle tree of RFC 6962 (Certificate Transparency): inclusion and
+//! consistency proofs. The verifier supplies the root and the tree size; a
+//! proof is never trusted to name them.
 //!
-//! ## Modules
-//!
-//! - [`tree`] — Merkle tree construction (binary and quad variants)
-//! - [`proof`] — Membership proof generation and verification
-//! - [`hash`] — Pluggable hash strategies (SHA-256, BLAKE3)
-//! - [`batch`] — Batch membership proofs for multiple leaves
-//! - [`consistency`] — Consistency proofs between tree snapshots
+//! Written for learning. It has not been audited. Do not protect real secrets
+//! with it.
 
-pub mod hash;
-pub mod tree;
-pub mod proof;
 pub mod batch;
 pub mod consistency;
+pub mod hash;
+pub mod proof;
+pub mod tree;
 
-pub use hash::{HashStrategy, Sha256Hasher, Blake3Hasher};
-pub use tree::{MerkleTree, NodeType};
-pub use proof::{MerkleProof, ProofNode};
 pub use batch::BatchProof;
 pub use consistency::ConsistencyProof;
+pub use hash::{Blake3Hasher, Hash, HashStrategy, Sha256Hasher};
+pub use proof::MerkleProof;
+pub use tree::MerkleTree;
+
+/// Runs the README examples as tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

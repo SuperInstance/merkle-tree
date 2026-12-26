@@ -114,25 +114,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "hex"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
-
-[[package]]
 name = "libc"
 version = "0.2.186"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
-
-[[package]]
-name = "merkle-tree"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "hex",
- "sha2",
-]
 
 [[package]]
 name = "sha2"
@@ -150,6 +135,14 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
+name = "si-merkle-tree"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "sha2",
+]
 
 [[package]]
 name = "typenum"

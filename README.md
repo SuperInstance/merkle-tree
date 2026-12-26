@@ -1,35 +1,46 @@
 # merkle-tree
 
-A comprehensive Merkle tree library for Rust supporting binary and quad tree variants,
-proof generation/verification, batch proofs, and consistency proofs.
+A Merkle tree library for Rust: the tree of RFC 6962, with inclusion, batch and
+consistency proofs.
+
+**Written for learning. Not audited. Do not protect real secrets with it.**
 
 ## Features
 
-- **Binary and quad Merkle trees** — choose your arity
+- **RFC 6962 tree hash** — leaf and node prefixes, no padding
 - **Pluggable hash strategies** — SHA-256 and BLAKE3 built in
-- **Membership proofs** — generate and verify Merkle proofs
+- **Membership proofs** — checked against a root and size you supply
 - **Batch proofs** — verify multiple leaves at once
-- **Consistency proofs** — prove tree snapshots are consistent
+- **Consistency proofs** — a newer tree extends an older one
+
+Quad trees are no longer supported.
+
+## Install
+
+```sh
+cargo add si-merkle-tree
+```
 
 ## Usage
 
 ```rust
-use merkle_tree::{MerkleTree, MerkleProof, Sha256Hasher};
+use si_merkle_tree::{ConsistencyProof, MerkleProof, MerkleTree};
 
-// Build a tree
-let tree = MerkleTree::new(&vec![b"hello", b"world", b"foo", b"bar"]);
+let tree: MerkleTree = MerkleTree::new(&["hello", "world", "foo", "bar"]);
+let (root, size) = (tree.root(), tree.leaf_count());
 
-// Get the root
-let root = tree.root();
-
-// Generate a proof for leaf 0
 let proof = MerkleProof::generate(&tree, 0).unwrap();
-let leaf_hash = Sha256Hasher::hash(b"hello");
+assert!(proof.verify(&root, size, b"hello"));
 
-// Verify
-assert!(proof.verify(&leaf_hash));
+let older: MerkleTree = MerkleTree::new(&["hello", "world", "foo"]);
+let grown = ConsistencyProof::generate(&tree, 3).unwrap();
+assert!(grown.verify(&older.root(), 3, &root, size));
 ```
+
+## Version history
+
+See [CHANGELOG.md](CHANGELOG.md). Releases: see crates.io.
 
 ## License
 
-MIT OR Apache-2.0
+MIT
